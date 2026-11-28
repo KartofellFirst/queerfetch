@@ -1,7 +1,8 @@
 <h1><p align=center>queerfetch</p></h1>
+<p align=center><img height=200 alt="image" src="https://github.com/user-attachments/assets/60486720-c989-4d6b-bf95-5e710a22df5e" /></p>
 
 Fast and only fetch you may need for your Mac/Linux-based system. <br>
-Despite usual info, `queerfetch` provides you with such outputs as: <br>
+In addition to the the usual info, `queerfetch` provides you with such outputs as:  <br>
 1. Gayness level (0 to 100 scale of how gay you are based on your system info)
 2. Attachment style (One of eight attachment styles)
 3. Attachment security (In case you don’t understand attachment style classifications, there is a scale)
