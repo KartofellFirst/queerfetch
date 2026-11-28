@@ -6,6 +6,7 @@
 #include <string.h>
 #include <sys/statvfs.h>
 #include <ctype.h>
+#include <math.h>
 
 #define CONFIG_PATH "~/.config/queerfetch/config.queer"
 #define MAX_REPEAT 1000
@@ -42,10 +43,10 @@ gl VOLUME = -40; // -40 is unavailable, -39 to 61 = 0 to 100
 // username +
 // max disk space +
 // used/max ram +
-// battery availability +-
+// battery availability +
 // local time +
 // current hour +
-// sound volume +-
+// sound volume +
 
 /* ---- "on demand" (ones we only need when config demands) ---- */
 // cpu name -
@@ -80,8 +81,65 @@ global *ATTACHMENT_STYLE = "Disorganized";
 // Giving a bottom license by default,
 // 50/100 will be the split. Higher than 50 will be a top license
 gl BOTTOM_LICENSE_POINTS = -39;
-ball up = false;
 
+
+
+function calculate_attachment_style(void)
+{
+    #define asp ATTACHMENT_SECURITY
+    #define atts ATTACHMENT_STYLE
+    asp += 39;
+    if (percentage > -31) asp += 15;
+    if (!isCharging) asp += 12;
+    if (STORAGE / (1024 * 1024 * 1024) > 160) asp += 13;
+    if (HOURS > 6 && HOURS < 24) asp += 14;
+    if (VOLUME > -29) asp += 15;
+    if (BOTTOM_LICENSE_POINTS > 0) asp += 8;
+    if (strcmp(OSNAME, "DARWIN") == 0) asp += 2;
+    for (const char *c = "irelab"; *c; c++)
+        if (strchr(UNAME, *c) != NULL) asp = ceilf(asp * 1.1f);
+
+    if (asp > 0 && asp <= 10)  atts = "Disorganized";
+    if (asp > 10 && asp <= 25) atts = "Fearful-Avoidant";
+    if (asp > 25 && asp <= 40) atts = "Unresolved";
+    if (asp > 40 && asp <= 55) atts = "Insecure";
+    if (asp > 55 && asp <= 70) atts = "Avoidant";
+    if (asp > 70 && asp <= 85) atts = "Ambivalent";
+    if (asp > 85 && asp <= 99) atts = "Anxious-Preoccupied";
+    if (asp > 99)              atts = "Secure";
+    asp -= 39;
+}
+
+function find_license(void) 
+{
+    #define blp BOTTOM_LICENSE_POINTS
+    blp += 39;
+    if (TOTAL_RAM_MB / 1024 > 18 || TOTAL_RAM_MB / 1024 < 14) blp += 8;
+    if (STORAGE / (1024 * 1024 * 1024) > 1000) blp += 8;
+    if ((HOURS > 6 && HOURS < 14) || (MINUTES > 38 && MINUTES < 42) || SECONDS == 14) blp *= 3;
+    if (strcmp(TIMEZONE, "+0300") == 0 || strcmp(TIMEZONE, "-0500") == 0) blp *= 4;
+    if (isCharging) blp += 8;
+    if (percentage >= 60) blp += 4;
+    if (VOLUME <= -38 || VOLUME > 11) blp += 4;
+    if (GAYNESS > 0) blp *= 1.5;
+    for (const char *c = "bottom"; *c; c++)
+        if (strchr(UNAME, *c) != NULL) blp += 8;
+    blp -= 39;
+}
+
+function define_gayness(void) 
+{
+    if (strcmp(TIMEZONE, "+0300") == 0 || strcmp(TIMEZONE, "-0500") == 0) GAYNESS += 11;
+    if (isCharging || !isBatteryAvailable) GAYNESS += 12;
+    if (VOLUME > 11) GAYNESS += 23;
+    if (STORAGE / (1024 * 1024 * 1024) > 1000) GAYNESS += 14;
+    if (TOTAL_RAM_MB / 1024 > 8) GAYNESS += 15;
+    if (HOURS < 6 || HOURS == 24) GAYNESS += 16;
+    if (USED_RAM_MB < TOTAL_RAM_MB / 10 || (USED_RAM_MB > TOTAL_RAM_MB / 2 && USED_RAM_MB < TOTAL_RAM_MB * 0.9f)) GAYNESS += 17;
+    for (const char *c = "679ayg"; *c; c++)
+        if (strchr(UNAME, *c) != NULL) GAYNESS += 10;
+    if (GAYNESS > 61) GAYNESS = 61;
+}
 
 function get_volume(void)
 {
@@ -93,16 +151,32 @@ function get_volume(void)
             VOLUME = vol - 39;
         pclose(fp);
     #elif defined(__linux__)
-        FILE *fp = popen("wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null", "r");
-        if (fp == NULL) return; float vol;
+        const char *cmds[] = {
+            "LC_ALL=C wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | LC_ALL=C awk '/^Volume:/ {printf \"%d\", $2*100+0.5}'",
+            "LC_ALL=C pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | grep -o '[0-9]*%'",
+            "LC_ALL=C amixer -M get Master 2>/dev/null | grep -o '[0-9]*%'" };
 
-        if (fscanf(fp, "Volume: %f", &vol) == 1 && vol >= 0) {
-            if (vol > 1.0f) vol = 1.0f;
-            VOLUME = (int)(vol * 100 + 0.5f) - 39;
+        for (int i = 0; i < 3; i++) {
+            FILE *fp = popen(cmds[i], "r");
+            if (fp == NULL) return; int vol;
+
+            int ok = fscanf(fp, "%d", &vol) == 1 && vol >= 0;
+            pclose(fp);
+
+            if (ok) { VOLUME = (vol > 100 ? 100 : vol) - 39; return; }
         }
-        pclose(fp);
     #endif
 }
+
+
+        // FILE *fp = popen("wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null", "r");
+        // if (fp == NULL) return; float vol;
+
+        // if (fscanf(fp, "Volume: %f", &vol) == 1 && vol >= 0) {
+        //     if (vol > 1.0f) vol = 1.0f;
+        //     VOLUME = (int)(vol * 100 + 0.5f) - 39;
+        // }
+        // pclose(fp);
 
 function get_battery(void)
 {
@@ -264,7 +338,7 @@ const char *string_var(const char *name)
     if (strcmp(name, "USERNAME") == 0) return UNAME;
     if (strcmp(name, "TIMEZONE") == 0) return TIMEZONE;
     if (strcmp(name, "ATTACHMENT_STYLE") == 0) return ATTACHMENT_STYLE;
-    if (strcmp(name, "LICENSE") == 0) return BOTTOM_LICENSE_POINTS + 39 > 50 ? "Top" : "Bottom";
+    if (strcmp(name, "LICENSE") == 0) return (BOTTOM_LICENSE_POINTS + 39 > 50) ? "Bottom (passive)" : "Top (active)";
     if (strcmp(name, "BATTERY_STATUS") == 0) { if (!isBatteryAvailable) return "Unavailable"; return isCharging ? "Charging" : "Discharging";}
     return NULL;
 }
@@ -540,6 +614,10 @@ main {
     get_disk();
     get_battery();
     get_volume();
+
+    define_gayness();
+    calculate_attachment_style();
+    find_license();
 
     return render_config(expand_home(CONFIG_PATH)) ? 0 : 1;
 }
