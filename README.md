@@ -46,7 +46,7 @@ your custom config must be available at `~/.config/queerfetch/config.queer` <br>
 
 
 | Variable | Output |
-|---|---|
+|---|------|
 | `OSNAME` | OS name |
 | `KERNEL_VERSION` | kernel release |
 | `SHELL` | shell name |
@@ -68,6 +68,7 @@ your custom config must be available at `~/.config/queerfetch/config.queer` <br>
 | `CPU_TEMP_AVG` | average CPU temperature in °C |
 | `GPU_TOP_TEMP` | highest GPU temperature in °C |
 | `GPU_TEMP_AVG` | average GPU temperature in °C |
+| `SYSTEM_AGE` | days count since OS was installed |
 
 to use them, in your config wrap variable name in `%{}%`
 
