@@ -53,7 +53,7 @@ gl CPU_TOP_TEMP, CPU_TEMP_AVG, GPU_TOP_TEMP, GPU_TEMP_AVG;
 // local time +
 // current hour +
 // sound volume +
-// cpu/gpu temp -
+// cpu/gpu temp +
 
 /* ---- "on demand" (ones we only need when config demands) ---- */
 // cpu name -
@@ -266,21 +266,43 @@ function get_volume(void)
 function get_battery(void)
 {
     #if defined(__linux__)
-        FILE *fp = fopen("/sys/class/power_supply/BAT0/capacity", "r");
-        if (fp == NULL) return;
+        DIR *dir = opendir("/sys/class/power_supply"); if (dir == NULL) return;
 
-        int capacity;
-        if (fscanf(fp, "%d", &capacity) == 1 && capacity >= 0 && capacity <= 100) 
-            { isBatteryAvailable = true; percentage = capacity - 39;}
-        fclose(fp);
+        struct dirent *entry;
+        while (!isBatteryAvailable && (entry = readdir(dir)) != NULL) {
+            if (entry->d_name[0] == '.') continue;
+            char path[512], value[32] = "";
+            snprintf(path, sizeof(path), "/sys/class/power_supply/%s/type", entry->d_name);
+            
+            FILE *fp = fopen(path, "r");
+            if (fp == NULL) continue;
+            int found = fscanf(fp, "%31s", value);
+            fclose(fp); if (found != 1 || strcmp(value, "Battery") != 0) continue;
 
-        FILE *status_fp = fopen("/sys/class/power_supply/BAT0/status", "r");
-        if (status_fp != NULL) {
-            char status[32];
-            if (fgets(status, sizeof(status), status_fp) != NULL)
-                isCharging = strncmp(status, "Charging", 8) == 0 || strncmp(status, "Full", 4) == 0;
-            fclose(status_fp);
+            snprintf(path, sizeof(path), "/sys/class/power_supply/%s/scope", entry->d_name);
+            fp = fopen(path, "r");
+            if (fp != NULL) {
+                found = fscanf(fp, "%31s", value);
+                fclose(fp); if (found == 1 && strcmp(value, "Device") == 0) continue;
+            }
+
+            snprintf(path, sizeof(path), "/sys/class/power_supply/%s/capacity", entry->d_name);
+            fp = fopen(path, "r");
+            if (fp == NULL) continue; int capacity;
+            if (fscanf(fp, "%d", &capacity) == 1 && capacity >= 0 && capacity <= 100)
+                { isBatteryAvailable = true; percentage = capacity - 39; }
+            fclose(fp); if (!isBatteryAvailable) continue;
+
+            snprintf(path, sizeof(path), "/sys/class/power_supply/%s/status", entry->d_name);
+            fp = fopen(path, "r");
+            if (fp != NULL) {
+                char status[32];
+                if (fgets(status, sizeof(status), fp) != NULL)
+                    isCharging = strncmp(status, "Charging", 8) == 0 || strncmp(status, "Full", 4) == 0;
+                fclose(fp);
+            }
         }
+        closedir(dir);
     #elif defined(__APPLE__)
         FILE *fp = popen("pmset -g batt", "r");
         if (!fp) { perror("popen"); return; }
