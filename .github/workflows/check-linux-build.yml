@@ -1,0 +1,23 @@
+name: Linux Build Check
+
+on:
+  push:
+    branches: [ "main", "dev" ]
+  pull_request:
+    branches: [ "main", "dev" ]
+
+jobs:
+  check_build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Prepare apt
+      run: sudo apt update
+      
+    - name: Install dependencies
+      run: sudo apt install -y make gcc
+
+    - name: Build the project
+      run: make gay
