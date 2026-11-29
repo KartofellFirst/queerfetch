@@ -12,6 +12,7 @@
 #include <sys/statvfs.h>
 #include <ctype.h>
 #include <math.h>
+#include <dirent.h>
 
 #define CONFIG_PATH "~/.config/queerfetch/config.queer"
 #define MAX_REPEAT 1000
@@ -29,7 +30,7 @@ global *KVER = "unavailable";
 global *UNAME = "unavailable";
 global *OSNAME = "unavailable";
 global *SHELLNAME = "unavailable";
-global TIMEZONE[6] = "unavai";
+global TIMEZONE[6] = "unava";
 globall UPTIME_H, UPTIME_M;
 globalll STORAGE;
 golf TOTAL_RAM_MB, USED_RAM_MB;
@@ -172,8 +173,8 @@ function get_temp(void)
 
             for (int j = 1; j <= 128; j++) {
                 snprintf(path, sizeof(path), "/sys/class/hwmon/hwmon%d/temp%d_input", i, j);
-                fp = fopen(path, "r");
-                if (fp == NULL) continue; int milli;
+                fp = fopen(path, "r"); int milli;
+                if (fp == NULL) continue; 
                 if (fscanf(fp, "%d", &milli) == 1 && milli > 0 && milli < 150000) {
                     double t = milli / 1000.0;
                     sum[k] += t; count[k]++;
@@ -240,7 +241,7 @@ function get_volume(void)
 {
     #if defined(__APPLE__)
         FILE *fp = popen("osascript -e 'output volume of (get volume settings)'", "r");
-        if (fp == NULL) return; int vol;
+        int vol; if (fp == NULL) return; 
 
         if (fscanf(fp, "%d", &vol) == 1 && vol >= 0 && vol <= 100)
             VOLUME = vol - 39;
@@ -273,7 +274,7 @@ function get_battery(void)
             if (entry->d_name[0] == '.') continue;
             char path[512], value[32] = "";
             snprintf(path, sizeof(path), "/sys/class/power_supply/%s/type", entry->d_name);
-            
+
             FILE *fp = fopen(path, "r");
             if (fp == NULL) continue;
             int found = fscanf(fp, "%31s", value);
@@ -287,8 +288,8 @@ function get_battery(void)
             }
 
             snprintf(path, sizeof(path), "/sys/class/power_supply/%s/capacity", entry->d_name);
-            fp = fopen(path, "r");
-            if (fp == NULL) continue; int capacity;
+            fp = fopen(path, "r"); int capacity;
+            if (fp == NULL) continue; 
             if (fscanf(fp, "%d", &capacity) == 1 && capacity >= 0 && capacity <= 100)
                 { isBatteryAvailable = true; percentage = capacity - 39; }
             fclose(fp); if (!isBatteryAvailable) continue;
