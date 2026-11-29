@@ -147,7 +147,7 @@ function define_gayness(void)
     if (HOURS < 6 || HOURS == 24) GAYNESS += 11;
     if (USED_RAM_MB < TOTAL_RAM_MB / 10 || (USED_RAM_MB > TOTAL_RAM_MB / 2 && USED_RAM_MB < TOTAL_RAM_MB * 0.9f)) GAYNESS += 12;
     if (CPU_TEMP_AVG < 60) GAYNESS += 8; 
-    for (const char *c = "679ayghomo"; *c; c++)
+    for (const char *c = "679ayghom"; *c; c++)
         if (strchr(UNAME, *c) != NULL) GAYNESS += 9;
     if (GAYNESS > 61) GAYNESS = 61;
 }
