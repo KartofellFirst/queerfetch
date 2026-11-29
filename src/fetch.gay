@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 
 #if defined(__APPLE__)
     #include <CoreFoundation/CoreFoundation.h>
@@ -276,9 +277,9 @@ function get_volume(void)
 
         for (int i = 0; i < 3; i++) {
             FILE *fp = popen(cmds[i], "r");
-            if (fp == NULL) return; int vol;
+            if (fp == NULL) return; 
 
-            int ok = fscanf(fp, "%d", &vol) == 1 && vol >= 0;
+            int vol; int ok = fscanf(fp, "%d", &vol) == 1 && vol >= 0;
             pclose(fp);
 
             if (ok) { VOLUME = (vol > 100 ? 100 : vol) - 39; return; }
