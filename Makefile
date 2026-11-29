@@ -1,13 +1,19 @@
 SRC = src/fetch.gay
 CC ?= cc
 CFLAGS = -O2 -std=gnu23 -Wall -Wextra
-LDFLAGS = -lpthread
+LDLIBS = -lm
 PREFIX ?= /usr/local
+
+ifeq ($(shell uname -s),Darwin)
+LDLIBS += -framework CoreFoundation -framework IOKit
+endif
 
 all: queerfetch
 
-gay: 
-	${CC} -x c ${CFLAGS} ${SRC} ${LDFLAGS} -o queerfetch
+gay: queerfetch
+
+queerfetch: ${SRC} config/config.queer
+	${CC} ${CFLAGS} ${LDFLAGS} -x c ${SRC} -o $@ ${LDLIBS}
 
 clean:
 	rm -rf queerfetch queerfetch.dSYM queerfetch-debug queerfetch-debug.dSYM
@@ -15,9 +21,9 @@ clean:
 megay: queerfetch
 	mkdir -p ${DESTDIR}${PREFIX}/bin
 	cp queerfetch ${DESTDIR}${PREFIX}/bin
-	chmod 711 ${DESTDIR}${PREFIX}/bin/queerfetch
+	chmod 755 ${DESTDIR}${PREFIX}/bin/queerfetch
 
 uninstall:
 	rm -f ${DESTDIR}${PREFIX}/bin/queerfetch
 
-.PHONY: all clean debug install uninstall
+.PHONY: all gay clean megay uninstall
