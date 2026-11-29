@@ -60,6 +60,10 @@ your custom config must be available at `~/.config/queerfetch/config.queer` <br>
 | `VOLUME` | your speakers volume, 0 to 100 |
 | `BATTERY_STATUS` | charging / discharging |
 | `BATTERY_PERCENTAGE` | 0% to 100% |
+| `CPU_TOP_TEMP` | highest CPU temperature in °C |
+| `CPU_TEMP_AVG` | average CPU temperature in °C |
+| `GPU_TOP_TEMP` | highest GPU temperature in °C |
+| `GPU_TEMP_AVG` | average GPU temperature in °C |
 
 to use them, in your config wrap variable name in `%{}%`
 
