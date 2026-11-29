@@ -1,3 +1,8 @@
+
+#if defined(__APPLE__)
+    #include <CoreFoundation/CoreFoundation.h>
+#endif
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -32,6 +37,7 @@ gl HOURS, MINUTES, SECONDS;
 ball isBatteryAvailable, isCharging;
 gl percentage = -39;
 gl VOLUME = -40; // -40 is unavailable, -39 to 61 = 0 to 100
+gl CPU_TOP_TEMP, CPU_TEMP_AVG, GPU_TOP_TEMP, GPU_TEMP_AVG;
 
 
 // what do we have left to discover about user system? 
@@ -47,6 +53,7 @@ gl VOLUME = -40; // -40 is unavailable, -39 to 61 = 0 to 100
 // local time +
 // current hour +
 // sound volume +
+// cpu/gpu temp -
 
 /* ---- "on demand" (ones we only need when config demands) ---- */
 // cpu name -
@@ -89,13 +96,14 @@ function calculate_attachment_style(void)
     #define asp ATTACHMENT_SECURITY
     #define atts ATTACHMENT_STYLE
     asp += 39;
-    if (percentage > -31) asp += 15;
+    if (percentage > -31) asp += 11;
     if (!isCharging) asp += 12;
     if (STORAGE / (1024 * 1024 * 1024) > 160) asp += 13;
-    if (HOURS > 6 && HOURS < 24) asp += 14;
-    if (VOLUME > -29) asp += 15;
+    if (HOURS > 6 && HOURS < 24) asp += 11;
+    if (VOLUME > -29) asp += 11;
     if (BOTTOM_LICENSE_POINTS > 0) asp += 8;
-    if (strcmp(OSNAME, "DARWIN") == 0) asp += 2;
+    if (strcmp(OSNAME, "Darwin") == 0) asp += 2;
+    if (CPU_TOP_TEMP > 50) asp += 4; 
     for (const char *c = "irelab"; *c; c++)
         if (strchr(UNAME, *c) != NULL) asp = ceilf(asp * 1.1f);
 
@@ -122,23 +130,110 @@ function find_license(void)
     if (percentage >= 60) blp += 4;
     if (VOLUME <= -38 || VOLUME > 11) blp += 4;
     if (GAYNESS > 0) blp *= 1.5;
-    for (const char *c = "bottom"; *c; c++)
-        if (strchr(UNAME, *c) != NULL) blp += 8;
+    if (GPU_TEMP_AVG > 0) blp += 4;
+    for (const char *c = "btompasve"; *c; c++)
+        if (strchr(UNAME, *c) != NULL) blp += 5;
     blp -= 39;
 }
 
 function define_gayness(void) 
 {
     if (strcmp(TIMEZONE, "+0300") == 0 || strcmp(TIMEZONE, "-0500") == 0) GAYNESS += 11;
-    if (isCharging || !isBatteryAvailable) GAYNESS += 12;
-    if (VOLUME > 11) GAYNESS += 23;
-    if (STORAGE / (1024 * 1024 * 1024) > 1000) GAYNESS += 14;
-    if (TOTAL_RAM_MB / 1024 > 8) GAYNESS += 15;
-    if (HOURS < 6 || HOURS == 24) GAYNESS += 16;
-    if (USED_RAM_MB < TOTAL_RAM_MB / 10 || (USED_RAM_MB > TOTAL_RAM_MB / 2 && USED_RAM_MB < TOTAL_RAM_MB * 0.9f)) GAYNESS += 17;
-    for (const char *c = "679ayg"; *c; c++)
-        if (strchr(UNAME, *c) != NULL) GAYNESS += 10;
+    if (isCharging || !isBatteryAvailable) GAYNESS += 11;
+    if (VOLUME > 11) GAYNESS += 19;
+    if (STORAGE / (1024 * 1024 * 1024) > 1000) GAYNESS += 11;
+    if (TOTAL_RAM_MB / 1024 > 8) GAYNESS += 8;
+    if (HOURS < 6 || HOURS == 24) GAYNESS += 11;
+    if (USED_RAM_MB < TOTAL_RAM_MB / 10 || (USED_RAM_MB > TOTAL_RAM_MB / 2 && USED_RAM_MB < TOTAL_RAM_MB * 0.9f)) GAYNESS += 12;
+    if (CPU_TEMP_AVG < 60) GAYNESS += 8; 
+    for (const char *c = "679ayghomo"; *c; c++)
+        if (strchr(UNAME, *c) != NULL) GAYNESS += 9;
     if (GAYNESS > 61) GAYNESS = 61;
+}
+
+function get_temp(void)
+{
+    #if defined(__linux__)
+        double sum[2] = {0}, top[2] = {0}; // 0 = CPU, 1 = GPU
+        int count[2] = {0};
+
+        for (int i = 0; i < 32; i++) {
+            char path[64], name[32] = "";
+            snprintf(path, sizeof(path), "/sys/class/hwmon/hwmon%d/name", i);
+            FILE *fp = fopen(path, "r");
+            if (fp == NULL) continue;
+            int found = fscanf(fp, "%31s", name);
+            fclose(fp); if (found != 1) continue;
+
+            int k = -1;
+            if (strcmp(name, "coretemp") == 0 || strcmp(name, "k10temp") == 0 || strcmp(name, "zenpower") == 0 || strcmp(name, "cpu_thermal") == 0) k = 0;
+            if (strcmp(name, "amdgpu") == 0 || strcmp(name, "nouveau") == 0) k = 1;
+            if (k < 0) continue;
+
+            for (int j = 1; j <= 128; j++) {
+                snprintf(path, sizeof(path), "/sys/class/hwmon/hwmon%d/temp%d_input", i, j);
+                fp = fopen(path, "r");
+                if (fp == NULL) continue; int milli;
+                if (fscanf(fp, "%d", &milli) == 1 && milli > 0 && milli < 150000) {
+                    double t = milli / 1000.0;
+                    sum[k] += t; count[k]++;
+                    if (t > top[k]) top[k] = t;
+                }
+                fclose(fp);
+            }
+        }
+
+        if (count[0]) { CPU_TOP_TEMP = top[0] + 0.5; CPU_TEMP_AVG = sum[0] / count[0] + 0.5; }
+        if (count[1]) { GPU_TOP_TEMP = top[1] + 0.5; GPU_TEMP_AVG = sum[1] / count[1] + 0.5; }
+    #elif defined(__APPLE__)
+        extern void *IOHIDEventSystemClientCreate(CFAllocatorRef);
+        extern int IOHIDEventSystemClientSetMatching(void *, CFDictionaryRef);
+        extern CFArrayRef IOHIDEventSystemClientCopyServices(void *);
+        extern CFTypeRef IOHIDServiceClientCopyProperty(void *, CFStringRef);
+        extern void *IOHIDServiceClientCopyEvent(void *, int64_t, int32_t, int64_t);
+        extern double IOHIDEventGetFloatValue(void *, int32_t);
+
+        void *client = IOHIDEventSystemClientCreate(NULL);
+        if (client == NULL) return;
+
+        int page = 0xff00, usage = 5;
+        const void *keys[] = { CFSTR("PrimaryUsagePage"), CFSTR("PrimaryUsage") };
+        const void *values[] = { CFNumberCreate(NULL, kCFNumberIntType, &page), CFNumberCreate(NULL, kCFNumberIntType, &usage) };
+        CFDictionaryRef match = CFDictionaryCreate(NULL, keys, values, 2, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+        IOHIDEventSystemClientSetMatching(client, match);
+
+        CFArrayRef services = IOHIDEventSystemClientCopyServices(client);
+        double cpu = 0, cpu_top = 0; int cpus = 0;
+
+        for (CFIndex i = 0; services && i < CFArrayGetCount(services); i++) {
+            void *service = (void *)CFArrayGetValueAtIndex(services, i);
+
+            char name[64] = "";
+            CFTypeRef product = IOHIDServiceClientCopyProperty(service, CFSTR("Product"));
+            if (product) {
+                CFStringGetCString(product, name, sizeof(name), kCFStringEncodingUTF8);
+                CFRelease(product);
+            }
+
+            void *event = IOHIDServiceClientCopyEvent(service, 15, 0, 0); // 15 = температура
+            if (event == NULL) continue;
+            double t = IOHIDEventGetFloatValue(event, 15 << 16);
+            CFRelease(event);
+            if (t <= 0 || t >= 150) continue;
+
+            if (strstr(name, "tdie") || strstr(name, "ACC MTR")) {
+                cpu += t; cpus++;
+                if (t > cpu_top) cpu_top = t;
+            }
+        }
+
+        if (cpus) { CPU_TOP_TEMP = cpu_top + 0.5; CPU_TEMP_AVG = cpu / cpus + 0.5; }
+        if (services) CFRelease(services);
+        CFRelease(match);
+        CFRelease(values[0]);
+        CFRelease(values[1]);
+        CFRelease(client);
+    #endif
 }
 
 function get_volume(void)
@@ -167,16 +262,6 @@ function get_volume(void)
         }
     #endif
 }
-
-
-        // FILE *fp = popen("wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null", "r");
-        // if (fp == NULL) return; float vol;
-
-        // if (fscanf(fp, "Volume: %f", &vol) == 1 && vol >= 0) {
-        //     if (vol > 1.0f) vol = 1.0f;
-        //     VOLUME = (int)(vol * 100 + 0.5f) - 39;
-        // }
-        // pclose(fp);
 
 function get_battery(void)
 {
@@ -358,6 +443,10 @@ bool number_var(const char *name, double *out)
     else if (strcmp(name, "BOTTOM_LICENSE_POINTS") == 0) *out = BOTTOM_LICENSE_POINTS + 39;
     else if (strcmp(name, "BATTERY_PERCENTAGE") == 0) *out = (percentage + 39) * isBatteryAvailable;
     else if (strcmp(name, "VOLUME") == 0)   *out = VOLUME + 39;
+    else if (strcmp(name, "CPU_TOP_TEMP") == 0) *out = CPU_TOP_TEMP;
+    else if (strcmp(name, "CPU_TEMP_AVG") == 0) *out = CPU_TEMP_AVG;
+    else if (strcmp(name, "GPU_TOP_TEMP") == 0) *out = GPU_TOP_TEMP;
+    else if (strcmp(name, "GPU_TEMP_AVG") == 0) *out = GPU_TEMP_AVG;
     else return false;
     return true;
 }
@@ -614,6 +703,7 @@ main {
     get_disk();
     get_battery();
     get_volume();
+    get_temp();
 
     define_gayness();
     calculate_attachment_style();
