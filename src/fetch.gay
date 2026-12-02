@@ -190,7 +190,10 @@ function get_temp(void)
             fclose(fp); if (found != 1) continue;
 
             int k = -1;
-            if (strcmp(name, "coretemp") == 0 || strcmp(name, "k10temp") == 0 || strcmp(name, "zenpower") == 0 || strcmp(name, "cpu_thermal") == 0) k = 0;
+            if (strcmp(name, "coretemp") == 0 || strcmp(name, "k10temp") == 0 ||
+            strcmp(name, "zenpower") == 0 || strcmp(name, "cpu_thermal") == 0 ||
+            strcmp(name, "apple_pmp") == 0 || strcmp(name, "macsmc_hwmon") == 0 ||
+            strcmp(name, "macsmc_soc_die") == 0) k = 0;
             if (strcmp(name, "amdgpu") == 0 || strcmp(name, "nouveau") == 0) k = 1;
             if (k < 0) continue;
 
