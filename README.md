@@ -1,8 +1,10 @@
 <h1><p align=center>queerfetch</p></h1>
 <p align=center>
-  <img height=200 alt="image" src="https://github.com/user-attachments/assets/60486720-c989-4d6b-bf95-5e710a22df5e" />
+  <img height="200" alt="image" src="https://github.com/user-attachments/assets/641e1d59-c6c2-41bb-b329-301908da0c13" />
+  <img height="200" alt="IMG_6170" src="https://github.com/user-attachments/assets/128cd5e0-7b1a-45f3-ab15-06cea0ac3d64" />
   <img height="200" alt="IMG_6038" src="https://github.com/user-attachments/assets/86cc5f3b-72ed-4080-970a-4d51ab4238da" />
   <img height="200" alt="1795994876519" src="https://github.com/user-attachments/assets/62b0fde4-2a04-4505-a362-5d3f7bcb4f0c" />
+  <img height="200" alt="image" src="https://github.com/user-attachments/assets/7af7275a-5c71-4e48-8391-598adafdee5b" />
 </p>
 
 Fast and only fetch you may need for your Mac/Linux-based system. <br>
