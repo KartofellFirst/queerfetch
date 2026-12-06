@@ -8,6 +8,7 @@
 </p>
 
 Fast and only fetch you may need for your Mac/Linux-based system. <br>
+It is actually more customizable than fastfetch! <br> 
 In addition to the the usual info, `queerfetch` provides you with such outputs as:  <br>
 1. Gayness level (0 to 100 scale of how gay you are based on your system info)
 2. Attachment style (One of eight attachment styles)
@@ -46,6 +47,11 @@ sudo make uninstall
 _fallback config -> [see](/config/config.queer)_ <br>
 your custom config must be available at `~/.config/queerfetch/config.queer` <br>
 
+#### To request new variables open issues
+
+*BUT please don’t do “BRO, I’m BEGGING you, add GPU_NAME so I can SHOW OFF with my 5090” ~ Just hard write it into config, are you changing them every 3 minutes or something?*
+
+#### Available variables
 
 | Variable | Output |
 |---|------|
@@ -125,6 +131,8 @@ queerfetch
 <h3><p align=center>footer</p></h3>
 
 Project is licensed under the [MIT License](LICENSE) <br>
+
+I use arch btw (nobody asked)<br>
 
 Authors will be listed in [NOTICE](NOTICE) <br>
 
