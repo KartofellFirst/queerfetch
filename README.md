@@ -1,7 +1,7 @@
 <h1><p align=center>queerfetch</p></h1>
 <p align=center>
   <img height="200" alt="image" src="https://github.com/user-attachments/assets/641e1d59-c6c2-41bb-b329-301908da0c13" />
-  <img height="200" alt="IMG_6170" src="https://github.com/user-attachments/assets/128cd5e0-7b1a-45f3-ab15-06cea0ac3d64" />
+  <img height="200" alt="2026-12-26_01-02" src="https://github.com/user-attachments/assets/ba52dec6-13a0-4295-beab-8be7bdcee877" />
   <img height="200" alt="IMG_6038" src="https://github.com/user-attachments/assets/86cc5f3b-72ed-4080-970a-4d51ab4238da" />
   <img height="200" alt="1795994876519" src="https://github.com/user-attachments/assets/62b0fde4-2a04-4505-a362-5d3f7bcb4f0c" />
   <img height="200" alt="image" src="https://github.com/user-attachments/assets/7af7275a-5c71-4e48-8391-598adafdee5b" />
